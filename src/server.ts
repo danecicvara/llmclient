@@ -1,4 +1,3 @@
-import express, { type Express, type Request, type Response } from 'express';
 import { OllamaClient } from './ollama/client.ts'; 
 import { createApp } from './app.ts';
 

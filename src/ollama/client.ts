@@ -19,7 +19,7 @@ export class OllamaClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...request, stream: true }),
     });
-    if (!response.body) throw new Error('Ollama returned an empty response');
+    if (!response.body) throw new OllamaError('Ollama returned an empty response');
     
     const decoder = new TextDecoder();
     for await (const bytes of response.body) {
@@ -34,8 +34,12 @@ export class OllamaClient {
   }
 
   async #request(path: string, init?: RequestInit): Promise<Response> {
-    const res = await fetch(this.#baseUrl + path, init);
-    if (!res.ok) throw new Error(`Ollama ${res.status}: ${await res.text()}`);
+    const res = await fetch(this.#baseUrl + path, init).catch((e) => {
+      throw new OllamaError('Could not reach Ollama', { cause: e });
+    });
+    if (!res.ok) throw new OllamaError(`Ollama ${res.status}: ${await res.text()}`);
     return res;
   }
 }
+
+export class OllamaError extends Error {} 
