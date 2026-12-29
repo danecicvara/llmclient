@@ -23,7 +23,7 @@ test('listModels throws error if Ollama returns it', async(t) =>{
   const client = new OllamaClient(urlString);
 
   await assert.rejects(client.listModels(), /500/);
-})
+});
 
 test('chat yields each chunk of the stream', async (t) => {
   const body =
@@ -38,7 +38,7 @@ test('chat yields each chunk of the stream', async (t) => {
   }
 
   assert.deepEqual(parts, ['Hel', 'lo']);
-})
+});
 
 test('returns an error when ollama fails', async (t) => {
   t.mock.method(globalThis, 'fetch', async() => { 
@@ -48,4 +48,18 @@ test('returns an error when ollama fails', async (t) => {
     const client = new OllamaClient(urlString)
 
     await assert.rejects(client.listModels(), OllamaError);
+});
+
+test('chat passes the signal to fetch', async (t) => {
+  let received: AbortSignal | null | undefined;
+  t.mock.method(globalThis, 'fetch', async (_url: string, init?: RequestInit) => {
+    received = init?.signal
+    return new Response('{"done": true}\n');
+  });
+  const controller = new AbortController();
+  const client = new OllamaClient(urlString);
+
+  for await (const chunk of client.chat({ model: 'gemma', messages: [] }, controller.signal)) {}
+
+  assert.equal(received, controller.signal)
 })

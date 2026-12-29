@@ -13,11 +13,12 @@ export class OllamaClient {
     return body.models.map((model) => model.name)
   }
 
-  async *chat(request: ChatRequest): AsyncGenerator<ChatChunk> {
+  async *chat(request: ChatRequest, signal?: AbortSignal): AsyncGenerator<ChatChunk> {
     const response = await this.#request('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...request, stream: true }),
+      signal,
     });
     if (!response.body) throw new OllamaError('Ollama returned an empty response');
     
